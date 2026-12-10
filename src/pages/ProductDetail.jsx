@@ -60,7 +60,11 @@ export default function ProductDetail() {
   useSeo({
     title: p ? (p.seoTitle || `${p.name} | Dermaclick - Skincare & Haircare in Nepal`) : 'Product not found | Dermaclick',
     description: p ? (p.seoDescription || `${p.name} from Dermaclick, a clinical-grade skincare and haircare brand in Nepal. Available in Kathmandu, Pokhara, Lalitpur, and delivered across Nepal. Formulated with active ingredients. Paraben-free, sulphate-free. ${p.description}`) : 'This product could not be found.',
-    keywords: p?.seoKeywords?.length ? p.seoKeywords.join(', ') : `${p.name} Nepal, ${p.name} Kathmandu, ${p.name} Pokhara, ${p.name} Lalitpur, buy ${p.name} Nepal, ${p.name} online Nepal, ${p.category} Nepal, clinical skincare Nepal, paraben-free skincare, sulphate-free skincare, Dermaclick, best ${p.category} products Nepal, skincare products Nepal, beauty products Nepal, Dermaclick Nepal`,
+    keywords: p
+      ? (p.seoKeywords?.length
+          ? p.seoKeywords.join(', ')
+          : `${p.name} Nepal, ${p.name} Kathmandu, ${p.name} Pokhara, ${p.name} Lalitpur, buy ${p.name} Nepal, ${p.name} online Nepal, ${p.category} Nepal, clinical skincare Nepal, paraben-free skincare, sulphate-free skincare, Dermaclick, best ${p.category} products Nepal, skincare products Nepal, beauty products Nepal, Dermaclick Nepal`)
+      : 'Dermaclick, skincare, haircare',
     path: `/products/${slug}`,
     schema: p && {
       '@context': 'https://schema.org',
