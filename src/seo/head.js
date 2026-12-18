@@ -1,6 +1,6 @@
 // Turns a meta object (see meta.js) into <head> tags. Server: returns a string for the prerenderer to inject.
 // Browser: replaces the previously injected tags on client-side navigation. Every managed tag carries data-seo.
-import { absUrl } from './meta';
+import { pageUrl } from './meta';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -14,7 +14,7 @@ export function renderHeadTags(meta) {
   name('description', meta.description);
   name('robots', meta.robots);
   if (indexable && meta.path != null) {
-    const url = absUrl(meta.path);
+    const url = pageUrl(meta.path);
     tags.push(`<link rel="canonical" href="${esc(url)}" data-seo>`);
     // One URL serves English-language visitors in both Nepal and India: a self-referencing language hreflang plus
     // x-default is valid. Separate en-NP / en-IN entries would need separate regional URLs, which do not exist.

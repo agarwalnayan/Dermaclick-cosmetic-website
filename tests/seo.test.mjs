@@ -43,7 +43,7 @@ test('every product and category URL keeps working with its own canonical, title
   const { dist } = build();
   for (const p of realProducts) {
     const html = fs.readFileSync(fileFor(dist, `/products/${p.slug}`), 'utf8');
-    const url = `${SITE}/products/${p.slug}`;
+    const url = `${SITE}/products/${p.slug}/`;
     assert.ok(html.includes(`<link rel="canonical" href="${url}"`), `${p.slug} canonical`);
     assert.ok(html.includes(`<h1>${decode(p.name).replace(/&/g, '&amp;')}</h1>`) || html.includes(`>${p.name}</h1>`), `${p.slug} h1`);
     assert.ok(html.includes(p.category), `${p.slug} category in body`);
@@ -52,7 +52,7 @@ test('every product and category URL keeps working with its own canonical, title
   }
   for (const c of categories) {
     const html = fs.readFileSync(fileFor(dist, `/category/${slugify(c)}`), 'utf8');
-    assert.ok(html.includes(`<link rel="canonical" href="${SITE}/category/${slugify(c)}"`), `${c} canonical`);
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE}/category/${slugify(c)}/"`), `${c} canonical`);
     for (const p of realProducts.filter((x) => x.category.trim() === c)) assert.ok(html.includes(`href="/products/${p.slug}"`), `${c} page links to ${p.slug}`);
   }
 });
@@ -61,7 +61,7 @@ test('sitemap lists exactly the prerendered indexable URLs, all on the canonical
   const { dist } = build();
   const sm = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
   const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs.sort(), expectedPaths.map((p) => (p === '/' ? `${SITE}/` : `${SITE}${p}`)).sort());
+  assert.deepEqual(locs.sort(), expectedPaths.map((p) => (p === '/' ? `${SITE}/` : `${SITE}${p}/`)).sort());
   assert.ok(!/<changefreq>|<priority>/.test(sm), 'ignored hints are not emitted');
   for (const loc of locs) {
     const p = new URL(loc).pathname.replace(/\/+$/, '') || '/';

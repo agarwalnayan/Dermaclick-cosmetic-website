@@ -13,6 +13,9 @@ import { plain, fit, shortName, topIngredients } from './text';
 
 export const origin = () => (site.url || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/+$/, '');
 export const absUrl = (path = '/') => (path === '/' ? `${origin()}/` : `${origin()}${path}`);
+// Cloudflare Pages serves directory indexes at the trailing-slash URL (a bare /products 308s to /products/),
+// so every page-level URL (canonical, hreflang, og:url, schema @ids, sitemap loc) uses that form. Assets keep absUrl.
+export const pageUrl = (path = '/') => { const u = absUrl(path); return u.endsWith('/') ? u : `${u}/`; };
 const asset = (src) => (src ? (/^https?:\/\//i.test(src) ? src : `${origin()}${src}`) : undefined);
 
 export const ROBOTS_INDEX = 'index, follow, max-image-preview:large';
@@ -44,7 +47,7 @@ const brandNode = () => ({ '@type': 'Brand', '@id': ids().brand, name: BRAND, ur
 const websiteNode = () => ({ '@type': 'WebSite', '@id': ids().site, url: absUrl('/'), name: BRAND, alternateName: 'DermaClick', inLanguage: 'en', publisher: { '@id': ids().org } });
 
 function pageNode({ type = 'WebPage', path, name, description, about, image }) {
-  const url = absUrl(path);
+  const url = pageUrl(path);
   return {
     '@type': type, '@id': `${url}#webpage`, url, name, description, inLanguage: 'en',
     isPartOf: { '@id': ids().site },
@@ -55,13 +58,13 @@ function pageNode({ type = 'WebPage', path, name, description, about, image }) {
 }
 function breadcrumbNode(path, trail) {
   return {
-    '@type': 'BreadcrumbList', '@id': `${absUrl(path)}#breadcrumb`,
-    itemListElement: trail.map((t, idx) => ({ '@type': 'ListItem', position: idx + 1, name: t.name, item: absUrl(t.path) })),
+    '@type': 'BreadcrumbList', '@id': `${pageUrl(path)}#breadcrumb`,
+    itemListElement: trail.map((t, idx) => ({ '@type': 'ListItem', position: idx + 1, name: t.name, item: pageUrl(t.path) })),
   };
 }
 const itemListNode = (path, name, list) => ({
-  '@type': 'ItemList', '@id': `${absUrl(path)}#list`, name, numberOfItems: list.length,
-  itemListElement: list.map((p, idx) => ({ '@type': 'ListItem', position: idx + 1, url: absUrl(`/products/${p.slug}`), name: p.name })),
+  '@type': 'ItemList', '@id': `${pageUrl(path)}#list`, name, numberOfItems: list.length,
+  itemListElement: list.map((p, idx) => ({ '@type': 'ListItem', position: idx + 1, url: pageUrl(`/products/${p.slug}`), name: p.name })),
 });
 const graph = (...nodes) => ({ '@context': 'https://schema.org', '@graph': nodes.filter(Boolean) });
 
@@ -85,7 +88,7 @@ export function homeMeta() {
     schema: graph(
       organizationNode(), brandNode(), websiteNode(),
       pageNode({ path, name: title, description, about: ids().org }),
-      faqs.length ? { '@type': 'FAQPage', '@id': `${absUrl(path)}#faq`, mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null,
+      faqs.length ? { '@type': 'FAQPage', '@id': `${pageUrl(path)}#faq`, mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null,
     ),
   };
 }
@@ -133,7 +136,7 @@ export function categoryMeta(category) {
 
 export function productMeta(p) {
   const path = `/products/${p.slug}`;
-  const url = absUrl(path);
+  const url = pageUrl(path);
   const sizeText = p.size ? ` ${p.size}` : '';
   const title = plain(p.seoTitle) || `${p.name}${sizeText} | ${BRAND} \u2013 Skincare & Haircare in Nepal`;
   const description = plain(p.seoDescription) || fit(`${p.name}${sizeText}. ${p.shortDescription || p.description || ''} Delivered across Nepal.`);

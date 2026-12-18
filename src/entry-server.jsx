@@ -4,6 +4,6 @@ import { StaticRouter } from 'react-router-dom/server.js';
 import App from './App';
 
 export const render = (url) => renderToString(<StaticRouter location={url}><App /></StaticRouter>);
-export { metaForPath, listRoutes, absUrl } from './seo/meta';
+export { metaForPath, listRoutes, absUrl, pageUrl } from './seo/meta';
 export { renderHeadTags } from './seo/head';
 export { products, categories } from './data/products';

@@ -31,7 +31,7 @@ try {
     build: { ssr: path.join(root, 'src/entry-server.jsx'), outDir: ssrOut, emptyOutDir: true, copyPublicDir: false, minify: false, rollupOptions: { output: { entryFileNames: 'entry-server.mjs', format: 'es' } } },
   });
   const server = await import(pathToFileURL(path.join(ssrOut, 'entry-server.mjs')).href);
-  const { render, metaForPath, renderHeadTags, listRoutes, absUrl, products } = server;
+  const { render, metaForPath, renderHeadTags, listRoutes, absUrl, pageUrl, products } = server;
 
   // 2. render
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -64,7 +64,7 @@ try {
   const urls = routes.map((r) => {
     const lm = lastmodFor(r);
     const img = r.kind === 'product' && r.product.image ? `\n    <image:image><image:loc>${xml(absUrl(r.product.image))}</image:loc></image:image>` : '';
-    return `  <url>\n    <loc>${xml(absUrl(r.path))}</loc>${lm ? `\n    <lastmod>${lm}</lastmod>` : ''}${img}\n  </url>`;
+    return `  <url>\n    <loc>${xml(pageUrl(r.path))}</loc>${lm ? `\n    <lastmod>${lm}</lastmod>` : ''}${img}\n  </url>`;
   });
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`);
   say(`prerender: wrote sitemap.xml (${routes.length} URLs, host ${SITE_URL || '(none)'})`);

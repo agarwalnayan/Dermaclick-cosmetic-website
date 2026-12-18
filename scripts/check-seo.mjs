@@ -34,7 +34,7 @@ export function checkDist(dist, { siteUrl } = {}) {
   for (const loc of locs) {
     const p = new URL(loc).pathname.replace(/\/+$/, '') || '/';
     const where = p;
-    if (loc.endsWith('/') && p !== '/') err(`${where}: sitemap URL has a trailing slash (Cloudflare Pages serves it without one).`);
+    if (p !== '/' && !loc.endsWith('/')) err(`${where}: sitemap URL lacks the trailing slash Cloudflare Pages serves (bare URLs 308 to it).`);
     if (!exists(fileFor(p))) { err(`${where}: no prerendered file ${fileFor(p)}.`); continue; }
     const html = read(fileFor(p)); pages[p] = html;
     const head = html.slice(0, html.indexOf('</head>'));
