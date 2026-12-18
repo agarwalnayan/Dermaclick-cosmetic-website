@@ -6,3 +6,5 @@ dist/
 .env.*
 *.log
 .vite/
+.ssr-build/
+.wrangler/

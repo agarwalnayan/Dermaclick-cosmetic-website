@@ -122,7 +122,7 @@ p { margin: 0 0 1.1rem; }
 /* Hero: copy on a light field, one large photograph running edge to edge on the right */
 .hero { --hero-bg: #FAF8F2; position: relative; display: flex; align-items: center; min-height: clamp(540px, 46vw, 700px); overflow: hidden; background: var(--hero-bg); color: var(--ink); }
 .hero-in { position: relative; z-index: 2; padding-block: clamp(3rem, 6vw, 5rem); }
-.hero-copy { max-width: min(45%, 590px); animation: fade-up .8s var(--ease-editorial) both; }
+.hero-copy { max-width: min(45%, 590px); }
 .hero-eyebrow { margin-bottom: 1.5rem; font-size: .82rem; letter-spacing: .2em; }
 .hero h1 { margin-bottom: 1.4rem; font-size: clamp(2.7rem, 4.5vw, 4.4rem); line-height: 1.1; }
 .hero h1 em { color: var(--forest); font-weight: 500; }
@@ -496,3 +496,22 @@ p { margin: 0 0 1.1rem; }
   .pd-benefit-list li { opacity: 1; transform: none; }
   .ingredient-card { opacity: 1; transform: none; }
 }
+/* --- SEO architecture additions: breadcrumbs, category cross-links, Nepal section links --- */
+.crumbs { margin: 0 0 1.1rem; color: var(--muted); font-size: .8rem; letter-spacing: .02em; }
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; margin: 0; padding: 0; list-style: none; }
+.crumbs li + li::before { content: '/'; margin-right: .45rem; color: var(--line-strong); }
+.crumbs a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; transition: color .25s var(--ease-smooth), border-color .25s var(--ease-smooth); }
+.crumbs a:hover, .crumbs a:focus-visible { color: var(--forest); border-color: currentColor; }
+.crumbs [aria-current] { color: var(--ink-soft); }
+.pd .crumbs { grid-column: 1 / -1; margin: 0; }
+.pd-category a { color: inherit; text-decoration: none; }
+.pd-category a:hover { color: var(--forest); }
+.collection-more { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.collection-more a { color: var(--forest); font-size: .9rem; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.collection-more a:hover { border-color: var(--forest); }
+.range-all { margin: 2rem 0 0; }
+.range-all a { color: var(--forest); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.range-all a:hover { border-color: var(--forest); }
+.nepal-links { margin-bottom: 2rem; color: var(--muted); }
+.nepal-links a { color: var(--forest); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.nepal-links a:hover { border-color: var(--forest); }

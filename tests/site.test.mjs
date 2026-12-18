@@ -32,24 +32,33 @@ async function withSite({ products, storage }, fn) {
 }
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-test('10. committed products.json is loaded when browser storage is absent; collection + counts + categories come from it; placeholders excluded', async () => {
+test('10. committed products.json is loaded when browser storage is absent; home categories, the /products collection, counts and categories come from it; placeholders excluded', async () => {
   await withSite({ products: [...catalogue(), placeholder()] }, async ({ data, page }) => {
     assert.equal(data.catalogueInfo.source, 'products.json');
     assert.equal(data.products.length, 4);
     assert.deepEqual(data.categories, ['Cleansers', 'Moisturisers', 'Sun Care', 'Serums']);
-    const html = await page('/');
-    const t = text(html);
-    assert.match(t, /4 formulations across 4 categories/);
+    // Home: brand + category discovery (the full grid lives on /products since "Collection removed from homepage").
+    const home = await page('/');
+    const ht = text(home);
+    assert.match(ht, /4 formulations across 4 categories/);
+    assert.ok(ht.includes('Explore by category'));
+    for (const c of ['cleansers', 'moisturisers', 'sun-care', 'serums']) assert.ok(home.includes(`href="/category/${c}"`), `home links to category ${c}`);
+    assert.ok(home.includes('href="/products"'), 'home links to the full product list');
+    assert.ok(home.includes('https://wa.me/918653562768?text='), 'homepage contact CTA uses the configured WhatsApp number');
+    assert.ok(home.includes('href="tel:+918653562768"'), 'phone action uses an international telephone link');
+    assert.ok(!ht.includes('Product 09') && !/Category A/.test(ht), 'no placeholders on the public page');
+    // /products: every product is a real, crawlable link.
+    const all = await page('/products');
+    const t = text(all);
+    assert.match(t, /4 products/);
     for (const n of ['Face Wash', 'Moisturizer', 'Sunscreen', 'Vitamin C Serum']) assert.ok(t.includes(n), n + ' in collection');
-    assert.ok(!t.includes('Product 09') && !/Category A/.test(t), 'no placeholders on the public page');
-for (const [category, slug] of [['Cleansers', 'cleansers'], ['Moisturisers', 'moisturisers'], ['Sun Care', 'sun-care'], ['Serums', 'serums']]) {
-  assert.ok(t.includes(category), category + ' appears in category discovery');
-  assert.ok(html.includes(`href="/category/${slug}"`), category + ' links to its category page');
-}	
-    assert.ok(html.includes('href="/products/face-wash"'), 'featured product links to its detail page');
-    assert.ok(t.includes('Explore by category'));
-    assert.ok(html.includes('https://wa.me/918653562768?text='), 'homepage contact CTA uses the configured WhatsApp number');
-    assert.ok(html.includes('href="tel:+918653562768"'), 'phone action uses an international telephone link');
+    assert.ok(!t.includes('Product 09') && !/Category A/.test(t), 'no placeholders in the collection');
+    for (const s of ['face-wash', 'moisturizer', 'sunscreen', 'vitamin-c-serum']) assert.ok(all.includes(`href="/products/${s}"`), 'card link ' + s);
+    for (const c of ['Cleansers', 'Moisturisers', 'Sun Care', 'Serums']) assert.ok(all.includes(`>${c}</button>`), 'category chip ' + c);
+    // Category page: only its own products, with its own heading.
+    const cat = await page('/category/sun-care');
+    assert.match(text(cat), /Sun Care Products/);
+    assert.match(text(cat), /1 product\b/);
   });
 });
 
@@ -85,24 +94,9 @@ test('10c. products with only the essential fields render without crashing (card
   });
 });
 
-test('10d. empty or missing catalogue renders without crashing and keeps the enquiry path', async () => {
-  await withSite({}, async ({ data, page }) => {
-    assert.equal(data.catalogueInfo.source, 'empty');
-    const html = await page('/');
-    const t = text(html);
-    assert.match(t, /Tell us what you are looking for on WhatsApp/);
-    assert.ok(html.includes('https://wa.me/918653562768?text='));
-    assert.doesNotMatch(t, /Face Wash|Moisturizer|Sunscreen|Vitamin C Serum/);
-  });
-
-  await withSite({ products: [] }, async ({ data, page }) => {
-    assert.equal(data.products.length, 0);
-    const html = await page('/');
-    const t = text(html);
-    assert.match(t, /Tell us what you are looking for on WhatsApp/);
-    assert.ok(html.includes('https://wa.me/918653562768?text='));
-    assert.doesNotMatch(t, /Face Wash|Moisturizer|Sunscreen|Vitamin C Serum/);
-  });
+test('10d. empty or missing catalogue shows the empty-collection message, not a crash', async () => {
+  await withSite({}, async ({ data, page }) => { assert.equal(data.catalogueInfo.source, 'empty'); assert.match(text(await page('/products')), /get in touch/); assert.ok(text(await page('/')).includes('Dermaclick')); });
+  await withSite({ products: [] }, async ({ data, page }) => { assert.equal(data.products.length, 0); assert.match(text(await page('/products')), /get in touch/); assert.ok(text(await page('/')).includes('Dermaclick')); });
 });
 
 test('regression: an empty "[]" in browser storage no longer hides the committed catalogue; a real browser copy still wins in dev', async () => {

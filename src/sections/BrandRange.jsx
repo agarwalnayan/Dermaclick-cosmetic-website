@@ -1,15 +1,11 @@
-import { products, categories } from '../data/products';
+import { Link } from 'react-router-dom';
+import { categories } from '../data/products';
+import { categoryBlurbs as blurbs } from '../data/content';
 import AmbientImage from '../components/AmbientImage';
 import { useReveal } from '../hooks/useReveal';
 import { categorySlug } from '../utils/categorySlug';
 import { inCategory, categoryCover } from '../utils/catalogueViews';
 
-const blurbs = {
-  'Face Care': 'Daily essentials for cleansing, hydration, and brightening.',
-  'Serum': 'Targeted treatments for specific skin concerns.',
-  'Sun Care': 'Broad-spectrum protection for everyday sun safety.',
-  'Hair Care': 'Nourishing formulations for hair health and styling.',
-};
 const coverIds = { 'Face Care': 'DC-17', 'Serum': 'DC-04', 'Sun Care': 'DC-03', 'Hair Care': 'DC-22' };
 const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 
@@ -34,7 +30,7 @@ export default function BrandRange() {
             const count = inCategory(category).length;
             const cover = categoryCover(category, coverIds[category]);
             return (
-              <a key={category} href={`/category/${categorySlug(category)}`} className="range-tile">
+              <Link key={category} to={`/category/${categorySlug(category)}`} className="range-tile">
                 {cover && <AmbientImage p={cover} decorative className="range-media" />}
                 <div className="range-body">
                   <h3>{category}</h3>
@@ -42,10 +38,11 @@ export default function BrandRange() {
                   <span className="tag">{String(count).padStart(2, '0')} {count === 1 ? 'product' : 'products'}</span>
                   <span className="arrow-link">View {category} <span aria-hidden="true">→</span></span>
                 </div>
-              </a>
+              </Link>
             );
           })}
         </div>
+        <p className="range-all"><Link to="/products">View all products <span aria-hidden="true">→</span></Link></p>
       </div>
     </section>
   );

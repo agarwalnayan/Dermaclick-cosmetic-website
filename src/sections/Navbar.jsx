@@ -64,6 +64,7 @@ export default function Navbar() {
           <div className={`nav-item${menuOpen ? ' expanded' : ''}`}>
             <button type="button" className="nav-link" aria-expanded={menuOpen} aria-controls="products-menu" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}>Products <ChevronIcon /></button>
             <div id="products-menu" className="nav-menu">
+              <Link to="/products" onClick={() => setMenuOpen(false)}>All products</Link>
               {categories.map((c) => <Link key={c} to={`/category/${categorySlug(c)}`} onClick={() => setMenuOpen(false)}>{c}</Link>)}
             </div>
           </div>

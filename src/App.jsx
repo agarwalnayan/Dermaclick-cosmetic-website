@@ -1,10 +1,16 @@
-import { Routes, Route, useLocation } from 'react-router-dom'; import { useEffect, lazy, Suspense, useRef } from 'react';
+import { Routes, Route, Link, useLocation } from 'react-router-dom'; import { useEffect, lazy, Suspense, useRef } from 'react';
 import Navbar from './sections/Navbar'; import Footer from './sections/Footer'; import Home from './pages/Home'; import ProductDetail from './pages/ProductDetail'; import CategoryPage from './pages/CategoryPage';
+import ProductsPage from './pages/ProductsPage';
+import { useRouteSeo } from './hooks/useSeo';
 import { WhatsAppCta, CallCta } from './components/Cta';
 import { trackPageView, trackTimeOnPage } from './utils/analytics';
 const LocalAdmin = import.meta.env.DEV ? lazy(() => import('./pages/LocalAdmin')) : null; // dev-only, excluded from production build
+function NotFound() {
+  return <section className="wrap sec"><h1>Page not found</h1><p>We could not find that page. <Link to="/products">Browse all products</Link> or <Link to="/">go to the home page</Link>.</p></section>;
+}
 export default function App() {
   const { hash, pathname } = useLocation();
+  useRouteSeo(pathname); // declared before the page-view effect below so GA reads the updated document.title
   const pageStartTimeRef = useRef(Date.now());
   const previousPathRef = useRef(pathname);
   useEffect(() => {
@@ -40,7 +46,7 @@ export default function App() {
   return (<>
     <div className="site-frame">
       <a className="skip" href="#main">Skip to content</a><Navbar />
-      <main id="main"><Routes><Route path="/" element={<Home />} /><Route path="/category/:categorySlug" element={<CategoryPage />} /><Route path="/products/:slug" element={<ProductDetail />} /><Route path="*" element={<section className="wrap sec"><h1>Page not found</h1><a href="/">Go home</a></section>} /></Routes></main>
+      <main id="main"><Routes><Route path="/" element={<Home />} /><Route path="/products" element={<ProductsPage />} /><Route path="/category/:categorySlug" element={<CategoryPage />} /><Route path="/products/:slug" element={<ProductDetail />} /><Route path="*" element={<NotFound />} /></Routes></main>
       <Footer />
     </div>
   </>);

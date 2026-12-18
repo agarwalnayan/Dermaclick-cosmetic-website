@@ -8,7 +8,7 @@ import { pickFeatured } from '../utils/catalogueViews';
 function Feature({ p, lead }) {
   return (
     <article className={lead ? 'feature feature-lead' : 'feature'}>
-      <Link className="frame" to={`/products/${p.slug}`} aria-label={`View ${p.name}`} tabIndex={-1}><ProductVisual p={p} eager decorative /></Link>
+      <Link className="frame" to={`/products/${p.slug}`} aria-label={`View ${p.name}`} tabIndex={-1}><ProductVisual p={p} decorative /></Link>
       <div className="feature-body">
         <p className="feature-cat">{p.category}{p.size ? ` · ${p.size}` : ''}</p>
         <h3><Link to={`/products/${p.slug}`}>{p.name}</Link></h3>

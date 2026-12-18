@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { products } from '../data/products';
-import { site } from '../config/site';
 import ProductVisual from '../components/ProductVisual';
 import { WhatsAppCta, CallCta } from '../components/Cta';
 import ProductCard from '../components/ProductCard';
-import { useSeo } from '../hooks/useSeo';
 import { useRevealGrid } from '../hooks/useRevealGrid';
 import { revealOnce } from '../hooks/useReveal';
 import { trackProductView } from '../utils/analytics';
 import { categorySlug } from '../utils/categorySlug';
-
-const siteOrigin = site.url || (typeof window !== 'undefined' ? window.location.origin : '');
+import Breadcrumbs from '../components/Breadcrumbs';
+import { homeCrumb, productsCrumb, categoryCrumb } from '../seo/meta';
 
 function BackToProducts() {
   const navigate = useNavigate();
@@ -22,10 +20,10 @@ function BackToProducts() {
       navigate(-1);
       return;
     }
-    navigate('/#products');
+    navigate('/products');
   };
   return (
-    <Link to="/#products" className="pd-back" onClick={goBack}>
+    <Link to="/products" className="pd-back" onClick={goBack}>
       ← Back to all products
     </Link>
   );
@@ -57,63 +55,11 @@ export default function ProductDetail() {
     const stops = [benefitsRef.current, ingredientsRef.current].map((el) => revealOnce(el, 'in-view', { threshold: 0.2 }));
     return () => stops.forEach((stop) => stop());
   }, [p?.id]);
-  useSeo({
-    title: p ? (p.seoTitle || `${p.name} | Dermaclick - Skincare & Haircare in Nepal`) : 'Product not found | Dermaclick',
-    description: p ? (p.seoDescription || `${p.name} from Dermaclick, a clinical-grade skincare and haircare brand in Nepal. Available in Kathmandu, Pokhara, Lalitpur, and delivered across Nepal. Formulated with active ingredients. Paraben-free, sulphate-free. ${p.description}`) : 'This product could not be found.',
-    keywords: p
-      ? (p.seoKeywords?.length
-          ? p.seoKeywords.join(', ')
-          : `${p.name} Nepal, ${p.name} Kathmandu, ${p.name} Pokhara, ${p.name} Lalitpur, buy ${p.name} Nepal, ${p.name} online Nepal, ${p.category} Nepal, clinical skincare Nepal, paraben-free skincare, sulphate-free skincare, Dermaclick, best ${p.category} products Nepal, skincare products Nepal, beauty products Nepal, Dermaclick Nepal`)
-      : 'Dermaclick, skincare, haircare',
-    path: `/products/${slug}`,
-    schema: p && {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Product',
-          name: p.name,
-          category: p.category,
-          brand: { '@type': 'Brand', name: 'Dermaclick', url: siteOrigin },
-          description: p.description,
-          keywords: p.seoKeywords?.length ? p.seoKeywords : undefined,
-          url: `${siteOrigin}/products/${p.slug}`,
-          image: p.image ? `${siteOrigin}${p.image}` : undefined,
-          additionalProperty: [
-            ...(p.size ? [{ '@type': 'PropertyValue', name: 'Size', value: p.size }] : []),
-            ...(p.suitableFor?.length ? [{ '@type': 'PropertyValue', name: 'Suitable For', value: p.suitableFor.join(', ') }] : [])
-          ]
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Home',
-              item: siteOrigin
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: p.category,
-              item: `${siteOrigin}/category/${categorySlug(p.category)}`
-            },
-            {
-              '@type': 'ListItem',
-              position: 3,
-              name: p.name,
-              item: `${siteOrigin}/products/${p.slug}`
-            }
-          ]
-        }
-      ]
-    },
-  });
   if (!p) {
     return (
       <section className="wrap sec">
         <h1>Product not found</h1>
-        <Link to="/#products">Back to all products</Link>
+        <Link to="/products">Browse all products</Link>
       </section>
     );
   }
@@ -121,11 +67,12 @@ export default function ProductDetail() {
     <article className="product-page">
       <section className="wrap sec pd">
         <BackToProducts />
+        <Breadcrumbs trail={[homeCrumb, productsCrumb, categoryCrumb(p.category), { name: p.name, path: `/products/${p.slug}` }]} />
         <div className="pd-img">
-          <ProductVisual p={p} eager />
+          <ProductVisual p={p} eager priority />
         </div>
         <div className="pd-info">
-          <p className="pd-category">{p.category}</p>
+          <p className="pd-category"><Link to={`/category/${categorySlug(p.category)}`}>{p.category}</Link></p>
           <h1>{p.name}</h1>
           {p.tagline && <p className="pd-tagline"><em>{p.tagline}</em></p>}
           {introduction && <p className="lead pd-description">{introduction}</p>}
@@ -190,7 +137,7 @@ export default function ProductDetail() {
           <div className="wrap">
             <div className="related-heading">
               <div><p className="eyebrow">Continue exploring</p><h2>More from Dermaclick</h2></div>
-              <Link to="/#products" className="related-all">View the collection <span aria-hidden="true">→</span></Link>
+              <Link to="/products" className="related-all">View the collection <span aria-hidden="true">→</span></Link>
             </div>
             <div className="pgrid three reveal-grid" ref={relatedGridRef}>
               {relatedProducts.map((product) => <ProductCard key={product.id} p={product} />)}
