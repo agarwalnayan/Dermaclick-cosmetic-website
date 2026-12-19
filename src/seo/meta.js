@@ -79,8 +79,8 @@ const ogDefault = () => ({ image: absUrl(DEFAULT_OG.image).replace(/\/$/, ''), i
 export function homeMeta() {
   const path = '/';
   const hero = heroSlides()[0];
-  const title = `${BRAND} | Skincare & Haircare Brand in Nepal`;
-  const description = 'Dermaclick is a skincare and haircare brand with face care, serums, sun care and hair care products, delivered across Nepal. Enquire on WhatsApp.';
+  const title = 'Dermaclick Official Website | Skincare & Haircare';
+  const description = 'Visit the official Dermaclick website. Explore skincare and haircare products including face care, serums and sun care. Enquire on WhatsApp.';
   return {
     kind: 'home', path, title, description, robots: ROBOTS_INDEX,
     og: ogDefault(),
