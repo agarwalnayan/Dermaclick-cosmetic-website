@@ -69,6 +69,7 @@ export default function Navbar() {
             </div>
           </div>
         )}
+        <Link className="nav-link" to="/blog" onClick={() => setOpen(false)}>Guides</Link>
         {links.map(([l, h]) => <a key={l} className="nav-link" href={h}>{l}</a>)}
         <WhatsAppCta location="navbar" variant="solid sm">Enquire</WhatsAppCta>
       </nav>

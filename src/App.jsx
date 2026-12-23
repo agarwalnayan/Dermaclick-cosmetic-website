@@ -1,6 +1,6 @@
 import { Routes, Route, Link, useLocation } from 'react-router-dom'; import { useEffect, lazy, Suspense, useRef } from 'react';
 import Navbar from './sections/Navbar'; import Footer from './sections/Footer'; import Home from './pages/Home'; import ProductDetail from './pages/ProductDetail'; import CategoryPage from './pages/CategoryPage';
-import ProductsPage from './pages/ProductsPage';
+import ProductsPage from './pages/ProductsPage'; import BlogPage from './pages/BlogPage'; import BlogPostPage from './pages/BlogPostPage';
 import { useRouteSeo } from './hooks/useSeo';
 import { WhatsAppCta, CallCta } from './components/Cta';
 import { trackPageView, trackTimeOnPage } from './utils/analytics';
@@ -46,7 +46,7 @@ export default function App() {
   return (<>
     <div className="site-frame">
       <a className="skip" href="#main">Skip to content</a><Navbar />
-      <main id="main"><Routes><Route path="/" element={<Home />} /><Route path="/products" element={<ProductsPage />} /><Route path="/category/:categorySlug" element={<CategoryPage />} /><Route path="/products/:slug" element={<ProductDetail />} /><Route path="*" element={<NotFound />} /></Routes></main>
+      <main id="main"><Routes><Route path="/" element={<Home />} /><Route path="/products" element={<ProductsPage />} /><Route path="/category/:categorySlug" element={<CategoryPage />} /><Route path="/products/:slug" element={<ProductDetail />} /><Route path="/blog" element={<BlogPage />} /><Route path="/blog/:slug" element={<BlogPostPage />} /><Route path="*" element={<NotFound />} /></Routes></main>
       <Footer />
     </div>
   </>);

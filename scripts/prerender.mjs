@@ -58,8 +58,9 @@ try {
     } catch { return null; }
   };
   const catalogueDate = gitDate('src/data/products.json', 'public/products');
+  const blogDate = gitDate('src/data/blog.js');
   const siteDate = gitDate('src', 'public', 'index.html');
-  const lastmodFor = (r) => (r.kind === 'home' ? siteDate : catalogueDate);
+  const lastmodFor = (r) => (r.kind === 'home' ? siteDate : r.kind === 'blog' || r.kind === 'blog-post' ? (blogDate || siteDate) : catalogueDate);
   const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const urls = routes.map((r) => {
     const lm = lastmodFor(r);

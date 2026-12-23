@@ -1,6 +1,7 @@
 // Turns a meta object (see meta.js) into <head> tags. Server: returns a string for the prerenderer to inject.
 // Browser: replaces the previously injected tags on client-side navigation. Every managed tag carries data-seo.
 import { pageUrl } from './meta';
+import { site } from '../config/site';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -13,6 +14,8 @@ export function renderHeadTags(meta) {
 
   name('description', meta.description);
   name('robots', meta.robots);
+  // Search Console ownership verification (HTML-tag method): rendered on every page, including the 404 shell.
+  name('google-site-verification', site.googleVerification);
   if (indexable && meta.path != null) {
     const url = pageUrl(meta.path);
     tags.push(`<link rel="canonical" href="${esc(url)}" data-seo>`);

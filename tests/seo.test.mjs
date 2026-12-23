@@ -8,12 +8,13 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { tempProject, PROJECT } from './helpers.mjs';
 import { checkDist } from '../scripts/check-seo.mjs';
+import { blogPosts } from '../src/data/blog.js';
 
 const realProducts = JSON.parse(fs.readFileSync(path.join(PROJECT, 'src/data/products.json'), 'utf8'));
 const SITE = 'https://www.dermaclick.co.in';
 const slugify = (c) => String(c).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const categories = [...new Set(realProducts.map((p) => p.category.trim()))];
-const expectedPaths = ['/', '/products', ...categories.map((c) => `/category/${slugify(c)}`), ...realProducts.map((p) => `/products/${p.slug}`)];
+const expectedPaths = ['/', '/products', ...categories.map((c) => `/category/${slugify(c)}`), ...realProducts.map((p) => `/products/${p.slug}`), '/blog', ...blogPosts.map((p) => `/blog/${p.slug}`)];
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const fileFor = (dist, p) => path.join(dist, p === '/' ? 'index.html' : `${p}/index.html`);

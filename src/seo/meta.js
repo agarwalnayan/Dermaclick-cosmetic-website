@@ -6,6 +6,7 @@
 // NO review or rating markup, and no invented address, store or shipping terms anywhere in this file.
 import { site } from '../config/site';
 import { products, categories } from '../data/products';
+import { blogPosts } from '../data/blog';
 import { faqs, categoryTerms, categoryBlurbs } from '../data/content';
 import { categorySlug } from '../utils/categorySlug';
 import { inCategory, categoryCover, heroSlides, humanList } from '../utils/catalogueViews';
@@ -28,6 +29,10 @@ const ids = () => ({ org: `${origin()}/#organization`, brand: `${origin()}/#bran
 function organizationNode() {
   const i = ids();
   const sameAs = Object.values(site.socials || {}).filter(Boolean);
+  const contactPoints = [
+    ...(site.phone ? [{ '@type': 'ContactPoint', telephone: site.phone, contactType: 'customer service', availableLanguage: ['English'], areaServed: ['IN'] }] : []),
+    ...(site.nepalPhone ? [{ '@type': 'ContactPoint', telephone: site.nepalPhone, contactType: 'customer service', availableLanguage: ['English'], areaServed: ['NP'] }] : []),
+  ];
   return {
     '@type': 'Organization',
     '@id': i.org,
@@ -39,7 +44,7 @@ function organizationNode() {
     brand: { '@id': i.brand },
     areaServed: [{ '@type': 'Country', name: 'Nepal' }, { '@type': 'Country', name: 'India' }],
     ...(site.email ? { email: site.email } : {}),
-    ...(site.phone ? { contactPoint: [{ '@type': 'ContactPoint', telephone: site.phone, contactType: 'customer service', availableLanguage: ['English'], areaServed: ['NP', 'IN'] }] } : {}),
+    ...(contactPoints.length ? { contactPoint: contactPoints } : {}),
     ...(sameAs.length ? { sameAs } : {}),
   };
 }
@@ -71,6 +76,7 @@ const graph = (...nodes) => ({ '@context': 'https://schema.org', '@graph': nodes
 /* ---------- breadcrumb trails (also rendered visibly by <Breadcrumbs>) ---------- */
 export const homeCrumb = { name: 'Home', path: '/' };
 export const productsCrumb = { name: 'Products', path: '/products' };
+export const blogCrumb = { name: 'Guides', path: '/blog' };
 export const categoryCrumb = (category) => ({ name: category, path: `/category/${categorySlug(category)}` });
 
 /* ---------- per-route meta ---------- */
@@ -167,6 +173,64 @@ export function productMeta(p) {
   };
 }
 
+/* ---------- blog ---------- */
+// Editorial guides live in src/data/blog.js. Each post is a crawlable static page with Article + FAQ schema,
+// linked to the catalogue it references. No medical claims and no prices, consistent with the brand rules above.
+const BLOG_OG = () => ogDefault();
+
+function blogPostSchemaNodes(post, url) {
+  return {
+    '@type': 'Article', '@id': `${url}#article`, url,
+    headline: post.title, description: post.description, inLanguage: 'en',
+    datePublished: post.datePublished, ...(post.dateModified ? { dateModified: post.dateModified } : {}),
+    image: BLOG_OG().image,
+    articleSection: post.section,
+    author: { '@id': ids().org },
+    publisher: { '@id': ids().org },
+    mainEntityOfPage: { '@id': `${url}#webpage` },
+    isPartOf: { '@id': ids().site },
+  };
+}
+
+export function blogMeta() {
+  const path = '/blog';
+  const title = 'Skincare Guides & Tips | Dermaclick Nepal';
+  const description = fit(`Practical skincare and haircare guides from Dermaclick: sunscreen, vitamin C serums, oily-skin routines and more, written for Nepal. Enquire on WhatsApp.`);
+  const list = {
+    '@type': 'ItemList', '@id': `${pageUrl(path)}#list`, name: 'Dermaclick guides', numberOfItems: blogPosts.length,
+    itemListElement: blogPosts.map((p, idx) => ({ '@type': 'ListItem', position: idx + 1, url: pageUrl(`/blog/${p.slug}`), name: p.title })),
+  };
+  return {
+    kind: 'blog', path, title, description, robots: ROBOTS_INDEX,
+    og: BLOG_OG(),
+    schema: graph(
+      organizationNode(), brandNode(), websiteNode(),
+      pageNode({ type: 'CollectionPage', path, name: title, description }),
+      breadcrumbNode(path, [homeCrumb, blogCrumb]),
+      list,
+    ),
+  };
+}
+
+export function blogPostMeta(post) {
+  const path = `/blog/${post.slug}`;
+  const url = pageUrl(path);
+  const title = `${post.title} | ${BRAND}`;
+  const description = fit(post.description);
+  const trail = [homeCrumb, blogCrumb, { name: post.title, path }];
+  return {
+    kind: 'blog-post', path, title, description, robots: ROBOTS_INDEX,
+    og: BLOG_OG(),
+    schema: graph(
+      organizationNode(), brandNode(), websiteNode(),
+      pageNode({ type: 'Article', path, name: title, description, about: `${url}#article` }),
+      blogPostSchemaNodes(post, url),
+      breadcrumbNode(path, trail),
+      post.faqs?.length ? { '@type': 'FAQPage', '@id': `${url}#faq`, mainEntity: post.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null,
+    ),
+  };
+}
+
 export const notFoundMeta = () => ({
   kind: 'notfound', path: null, title: `Page not found | ${BRAND}`,
   description: 'This page could not be found. Browse the Dermaclick skincare and haircare range.',
@@ -178,7 +242,10 @@ export function metaForPath(pathname) {
   const clean = (pathname || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   if (clean === '/') return homeMeta();
   if (clean === '/products') return productsMeta();
-  let m = clean.match(/^\/category\/([^/]+)$/);
+  if (clean === '/blog') return blogMeta();
+  let m = clean.match(/^\/blog\/([^/]+)$/);
+  if (m) { const post = blogPosts.find((x) => x.slug === m[1]); return post ? blogPostMeta(post) : notFoundMeta(); }
+  m = clean.match(/^\/category\/([^/]+)$/);
   if (m) { const c = categories.find((x) => categorySlug(x) === m[1]); return c ? categoryMeta(c) : notFoundMeta(); }
   m = clean.match(/^\/products\/([^/]+)$/);
   if (m) { const p = products.find((x) => x.slug === m[1]); return p ? productMeta(p) : notFoundMeta(); }
@@ -192,6 +259,8 @@ export function listRoutes() {
     { path: '/products', kind: 'products' },
     ...categories.map((c) => ({ path: `/category/${categorySlug(c)}`, kind: 'category', category: c })),
     ...products.map((p) => ({ path: `/products/${p.slug}`, kind: 'product', product: p })),
+    { path: '/blog', kind: 'blog' },
+    ...blogPosts.map((p) => ({ path: `/blog/${p.slug}`, kind: 'blog-post', post: p })),
   ];
 }
 
