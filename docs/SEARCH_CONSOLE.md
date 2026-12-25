@@ -42,6 +42,26 @@ and both http/https in one property. Otherwise a **URL prefix** property for
    **Add user** → paste the service account e-mail (`...@...iam.gserviceaccount.com`) →
    permission **Full** (or Restricted; read-only data is enough).
 
+## 2a. Alternative: sign in with your own Google account (OAuth)
+
+Use this if Search Console's "Add user" says **"email not found"** for the service account (or you'd rather not
+add a service account at all). It uses the Google account that already owns the Search Console property.
+
+1. console.cloud.google.com → enable **Google Search Console API** (same project as before is fine).
+2. APIs & Services → **Credentials** → **Create credentials** → **OAuth client ID** →
+   Application type **Desktop app** → Create → **Download JSON**.
+3. Save it as **`gsc-oauth-client.json`** in the project root (gitignored).
+4. Run:
+   ```bash
+   npm run gsc -- --login
+   ```
+   A browser opens — sign in with the Google account that owns the Search Console property and click Allow.
+   The refresh token is saved to **`gsc-oauth-token.json`** (gitignored, chmod 600).
+5. From then on `npm run gsc` uses that token automatically (and refreshes it as needed).
+
+If Google says the app is unverified: click **Advanced → Go to … (unsafe)** — it's your own app and only requests
+read-only Search Console access (`webmasters.readonly`).
+
 ## 3. Submit the sitemap
 
 1. Search Console → **Sitemaps** → enter `sitemap.xml` → Submit.

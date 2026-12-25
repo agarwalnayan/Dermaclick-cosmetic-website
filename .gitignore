@@ -8,5 +8,8 @@ dist/
 .vite/
 gsc-service-account.json
 gsc-credentials.json
+gsc-oauth-client.json
+gsc-oauth-credentials.json
+gsc-oauth-token.json
 .ssr-build/
 .wrangler/

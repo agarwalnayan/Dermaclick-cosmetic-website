@@ -85,7 +85,7 @@ const ogDefault = () => ({ image: absUrl(DEFAULT_OG.image).replace(/\/$/, ''), i
 export function homeMeta() {
   const path = '/';
   const hero = heroSlides()[0];
-  const title = 'Dermaclick Official Website | Skincare & Haircare';
+  const title = 'Dermaclick Official Website | Skincare & Haircare in Nepal';
   const description = 'Visit the official Dermaclick website. Explore skincare and haircare products including face care, serums and sun care. Enquire on WhatsApp.';
   return {
     kind: 'home', path, title, description, robots: ROBOTS_INDEX,

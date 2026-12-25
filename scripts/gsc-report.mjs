@@ -5,14 +5,22 @@
 //   npm run gsc -- --india         also break out India (the other areaServed market)
 //   npm run gsc -- --inspect       URL Inspection API over every sitemap URL (index status)
 //   npm run gsc -- --out file.md   also save the report as markdown
+//   npm run gsc -- --login         one-time browser sign-in with your own Google account (OAuth)
 //
-// Setup (one time, ~5 minutes) — see docs/SEARCH_CONSOLE.md:
-//   1. console.cloud.google.com -> create project -> enable "Google Search Console API"
-//   2. IAM -> Service Accounts -> create -> Keys -> JSON key -> save as gsc-service-account.json (repo root, gitignored)
-//   3. Search Console -> Settings -> Users and permissions -> add the service account e-mail (permission: Full or Restricted)
+// Auth — either a service account or OAuth:
+//   Service account: console.cloud.google.com -> enable "Google Search Console API" -> IAM -> Service Accounts
+//     -> create -> Keys -> JSON key -> save as gsc-service-account.json (repo root, gitignored)
+//     -> Search Console -> Settings -> Users and permissions -> add the service account e-mail
+//   OAuth (use this if Search Console refuses the service account e-mail):
+//     1. console.cloud.google.com -> enable "Google Search Console API" -> APIs & Services -> Credentials
+//        -> Create credentials -> OAuth client ID -> Desktop app -> download JSON as gsc-oauth-client.json
+//     2. npm run gsc -- --login  (opens the browser once; token is saved to gsc-oauth-token.json)
+// Full steps: docs/SEARCH_CONSOLE.md
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,6 +29,8 @@ const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 const API = 'https://searchconsole.googleapis.com';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const CREDENTIALS_CANDIDATES = ['gsc-service-account.json', 'gsc-credentials.json'];
+const OAUTH_CLIENT_CANDIDATES = ['gsc-oauth-client.json', 'gsc-oauth-credentials.json'];
+const OAUTH_TOKEN_FILE = 'gsc-oauth-token.json';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : def; };
 const flag = (name) => process.argv.includes(`--${name}`);
@@ -49,6 +59,82 @@ async function accessToken(creds) {
   const res = await fetch(TOKEN_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
   const data = await res.json();
   if (!res.ok || !data.access_token) die(`token exchange failed (${res.status}): ${data.error_description || data.error}`);
+  return data.access_token;
+}
+
+/* ---------- OAuth (Sign in with your own Google account, no service account needed) ---------- */
+function findOAuthClient() {
+  const found = OAUTH_CLIENT_CANDIDATES.map((f) => path.join(ROOT, f)).find((f) => fs.existsSync(f));
+  if (!found) return null;
+  const raw = JSON.parse(fs.readFileSync(found, 'utf8'));
+  const c = raw.installed || raw.web;
+  if (!c?.client_id || !c?.client_secret) die(`${path.basename(found)} is not an OAuth client JSON (expected an "installed" Desktop-app client from console.cloud.google.com).`);
+  return { clientId: c.client_id, clientSecret: c.client_secret, file: found };
+}
+function oauthTokenPath() { return path.join(ROOT, OAUTH_TOKEN_FILE); }
+function saveOAuthToken(data) {
+  fs.writeFileSync(oauthTokenPath(), JSON.stringify(data, null, 2), { mode: 0o600 });
+  try { fs.chmodSync(oauthTokenPath(), 0o600); } catch {}
+}
+const openBrowser = (url) => {
+  const cmd = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
+  try { spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).unref(); } catch {}
+};
+async function oauthLogin(client) {
+  const server = http.createServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const port = server.address().port;
+  const redirectUri = `http://127.0.0.1:${port}/oauth2callback`;
+  const state = crypto.randomBytes(16).toString('hex');
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.search = new URLSearchParams({
+    client_id: client.clientId, redirect_uri: redirectUri, response_type: 'code', scope: SCOPE,
+    access_type: 'offline', prompt: 'consent', state,
+  }).toString();
+  const codePromise = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('sign-in timed out after 10 minutes')), 10 * 60 * 1000);
+    server.on('request', (req, res) => {
+      const u = new URL(req.url, redirectUri);
+      if (u.pathname !== '/oauth2callback') { res.writeHead(404).end(); return; }
+      const reply = (msg) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><meta charset="utf-8"><title>Search Console login</title><body style="font-family:system-ui;padding:40px"><h2>${msg}</h2></body>`); };
+      if (u.searchParams.get('error')) { reply('Sign-in was cancelled. You can close this tab.'); clearTimeout(timer); resolve({ error: u.searchParams.get('error') }); return; }
+      if (u.searchParams.get('state') !== state) { reply('State mismatch. Please re-run the login command.'); return; }
+      const code = u.searchParams.get('code');
+      if (!code) { reply('No code returned. Please re-run the login command.'); return; }
+      reply('Dermaclick GSC reporting is authorised. You can close this tab and return to the terminal.');
+      clearTimeout(timer); resolve({ code });
+    });
+  });
+  console.log('\nOpen this URL in the browser signed in to the Google account that owns the Search Console property:\n');
+  console.log(`  ${authUrl}\n`);
+  openBrowser(authUrl.toString());
+  const result = await codePromise;
+  server.close();
+  if (result.error) die(`Google sign-in failed: ${result.error}`);
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: result.code, client_id: client.clientId, client_secret: client.clientSecret, redirect_uri: redirectUri }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.access_token) die(`OAuth token exchange failed (${res.status}): ${data.error_description || data.error}`);
+  if (!data.refresh_token) die('Google did not return a refresh token. Remove the app from your Google account permissions (myaccount.google.com/permissions) and run --login again.');
+  const saved = { client_id: client.clientId, refresh_token: data.refresh_token, access_token: data.access_token, expiry: Date.now() + (data.expires_in || 3600) * 1000, scope: data.scope, obtained_at: new Date().toISOString() };
+  saveOAuthToken(saved);
+  console.log(`Saved OAuth token to ${OAUTH_TOKEN_FILE} (gitignored).\n`);
+  return data.access_token;
+}
+async function oauthAccessToken(client) {
+  if (!client) die(`found ${OAUTH_TOKEN_FILE} but no OAuth client JSON (${OAUTH_CLIENT_CANDIDATES[0]}). See docs/SEARCH_CONSOLE.md.`);
+  const saved = JSON.parse(fs.readFileSync(oauthTokenPath(), 'utf8'));
+  if (saved.client_id !== client.clientId) die(`OAuth token was issued for a different client. Run: npm run gsc -- --login`);
+  if (saved.access_token && saved.expiry && Date.now() < saved.expiry - 60000) return saved.access_token;
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: saved.refresh_token, client_id: client.clientId, client_secret: client.clientSecret }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.access_token) die(`OAuth token refresh failed (${res.status}): ${data.error_description || data.error}. Run: npm run gsc -- --login`);
+  saveOAuthToken({ ...saved, access_token: data.access_token, expiry: Date.now() + (data.expires_in || 3600) * 1000 });
   return data.access_token;
 }
 
@@ -122,8 +208,20 @@ async function inspectUrls(token, siteUrl) {
   return rows;
 }
 
-const creds = loadCredentials();
-const token = await accessToken(creds);
+async function getAccessToken() {
+  const oauthClient = findOAuthClient();
+  if (flag('login')) {
+    if (!oauthClient) die(`--login needs an OAuth client JSON saved as ${OAUTH_CLIENT_CANDIDATES[0]} in the project root.\n  Create one: console.cloud.google.com -> enable "Google Search Console API" -> APIs & Services -> Credentials\n  -> Create credentials -> OAuth client ID -> Desktop app -> Download JSON. Steps: docs/SEARCH_CONSOLE.md`);
+    return oauthLogin(oauthClient);
+  }
+  if (oauthClient && fs.existsSync(oauthTokenPath())) return oauthAccessToken(oauthClient);
+  const hasService = process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS || CREDENTIALS_CANDIDATES.some((f) => fs.existsSync(path.join(ROOT, f)));
+  if (hasService) return accessToken(loadCredentials());
+  if (oauthClient) die(`found ${path.basename(oauthClient.file)} but no ${OAUTH_TOKEN_FILE} yet. Run: npm run gsc -- --login`);
+  die(`no credentials found.\n  Option A (OAuth, easiest): save an OAuth Desktop-app client as ${OAUTH_CLIENT_CANDIDATES[0]} and run: npm run gsc -- --login\n  Option B (service account): save the JSON key as ${CREDENTIALS_CANDIDATES[0]} (or set GOOGLE_APPLICATION_CREDENTIALS).\n  Full steps: docs/SEARCH_CONSOLE.md`);
+}
+
+const token = await getAccessToken();
 const siteUrl = await resolveProperty(token);
 const days = Number(arg('days', 28));
 if (!Number.isFinite(days) || days < 1) die('--days must be a number >= 1.');

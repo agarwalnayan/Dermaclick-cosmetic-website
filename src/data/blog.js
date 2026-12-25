@@ -160,6 +160,55 @@ export const blogPosts = [
       { q: 'Which Dermaclick cleanser is right for me?', a: 'The Brightening Face Wash suits routines focused on a more even-looking tone; the Ultra Gentle Cleanser suits skin that wants a minimal, barrier-friendly wash. Message us on WhatsApp and we will help you choose.' },
     ],
   },
+  {
+    slug: 'best-sunscreen-for-nepali-skin',
+    title: 'Best Sunscreen for Nepali Skin: A Complete Guide',
+    description: 'Find the best sunscreen for Nepali skin. From SPF 50 PA+++ to tinted lotions, we review the top Dermaclick picks for Nepals climate.',
+    datePublished: '2026-12-24',
+    section: 'Sun Care',
+    intro: ['Choosing the right sunscreen in Nepal can be tricky due to the intense UV levels at higher altitudes.'],
+    sections: [
+      {
+        h: 'Why SPF 50 is Essential in Nepal',
+        p: ['With high altitude and clear skies, UV exposure in Nepal is significantly higher than in coastal regions. SPF 50 PA+++ provides the broad-spectrum protection needed to prevent tanning and sun damage.'],
+      },
+      {
+        h: 'Our Top Recommendation',
+        p: ['The Dermaclick Sunscreen Cream is a lightweight, non-greasy formula that works perfectly for daily wear in the Kathmandu valley.'],
+      }
+    ],
+    products: [
+      { slug: 'dermaclick-sunscreen-cream', name: 'Dermaclick Sunscreen Cream', note: 'Best for dry to normal skin.' },
+      { slug: 'dermaclick-tinted-sunscreen-lotion-spf-50-pa', name: 'Dermaclick Tinted Sunscreen Lotion', note: 'Best for oily skin and water resistance.' }
+    ],
+    categories: [{ slug: 'sun-care', name: 'Sun Care' }],
+    faqs: [
+      { q: 'Is SPF 50 enough for Nepal?', a: 'Yes, SPF 50 PA+++ is recommended for the UV levels found across Nepal.' }
+    ]
+  },
+  {
+    slug: 'skincare-routine-for-nepal-weather',
+    title: 'Daily Skincare Routine for Nepal Weather',
+    description: 'A step-by-step skincare routine designed for the unique climate of Nepal. Cleansing, hydration, and sun protection tips.',
+    datePublished: '2026-12-25',
+    section: 'Skincare Tips',
+    intro: ['Nepal’s weather varies from humid heat to dry mountain air. Your skincare routine needs to adapt.'],
+    sections: [
+      {
+        h: 'The Morning Routine',
+        p: ['Start with a gentle cleanser followed by a vitamin C serum for antioxidant protection, and always finish with sunscreen.'],
+      }
+    ],
+    products: [
+      { slug: 'dermaclick-ultra-gentle-cleanser', name: 'Ultra Gentle Cleanser' },
+      { slug: 'dermaclick-vitamin-c-serum', name: '10% Vitamin C Serum' },
+      { slug: 'dermaclick-sunscreen-cream', name: 'Sunscreen Cream' }
+    ],
+    categories: [{ slug: 'face-care', name: 'Face Care' }],
+    faqs: [
+      { q: 'Should I change my routine in winter?', a: 'Yes, switch to a heavier moisturizer like the Dermaclick Moisturizer during Nepal’s dry winter months.' }
+    ]
+  }
 ];
 
 export const blogPostBySlug = (slug) => blogPosts.find((p) => p.slug === slug);
