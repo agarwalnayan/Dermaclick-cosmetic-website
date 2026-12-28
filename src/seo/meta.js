@@ -4,10 +4,11 @@
 //
 // Business rules honoured here: DermaClick is a brand-showcase site. There is NO Offer/price/availability,
 // NO review or rating markup, and no invented address, store or shipping terms anywhere in this file.
+// NSBS Traders is a Nepal distributor, not the legal entity, so it is shown on-page only and not emitted as the Organization's address.
 import { site } from '../config/site';
 import { products, categories } from '../data/products';
 import { blogPosts } from '../data/blog';
-import { faqs, categoryTerms, categoryBlurbs } from '../data/content';
+import { faqs, nepalFaqs, deliveryCities, categoryTerms, categoryBlurbs } from '../data/content';
 import { categorySlug } from '../utils/categorySlug';
 import { inCategory, categoryCover, heroSlides, humanList } from '../utils/catalogueViews';
 import { plain, fit, shortName, topIngredients } from './text';
@@ -49,6 +50,7 @@ function organizationNode() {
   };
 }
 const brandNode = () => ({ '@type': 'Brand', '@id': ids().brand, name: BRAND, url: absUrl('/'), logo: `${origin()}/logo-256.png` });
+// The Nepal phone line serves Nepal enquiries and delivery is supported by the Nepal distributor.
 const websiteNode = () => ({ '@type': 'WebSite', '@id': ids().site, url: absUrl('/'), name: BRAND, alternateName: 'DermaClick', inLanguage: 'en', publisher: { '@id': ids().org } });
 
 function pageNode({ type = 'WebPage', path, name, description, about, image }) {
@@ -75,6 +77,7 @@ const graph = (...nodes) => ({ '@context': 'https://schema.org', '@graph': nodes
 
 /* ---------- breadcrumb trails (also rendered visibly by <Breadcrumbs>) ---------- */
 export const homeCrumb = { name: 'Home', path: '/' };
+export const nepalCrumb = { name: 'Nepal', path: '/nepal' };
 export const productsCrumb = { name: 'Products', path: '/products' };
 export const blogCrumb = { name: 'Guides', path: '/blog' };
 export const categoryCrumb = (category) => ({ name: category, path: `/category/${categorySlug(category)}` });
@@ -86,7 +89,7 @@ export function homeMeta() {
   const path = '/';
   const hero = heroSlides()[0];
   const title = 'Dermaclick Official Website | Skincare & Haircare in Nepal';
-  const description = 'Visit the official Dermaclick website. Explore skincare and haircare products including face care, serums and sun care. Enquire on WhatsApp.';
+  const description = 'Official Dermaclick website: explore skincare and haircare products including face care, serums and sun care, delivered across Nepal. Enquire on WhatsApp.';
   return {
     kind: 'home', path, title, description, robots: ROBOTS_INDEX,
     og: ogDefault(),
@@ -95,6 +98,32 @@ export function homeMeta() {
       organizationNode(), brandNode(), websiteNode(),
       pageNode({ path, name: title, description, about: ids().org }),
       faqs.length ? { '@type': 'FAQPage', '@id': `${pageUrl(path)}#faq`, mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null,
+    ),
+  };
+}
+
+export function nepalMeta() {
+  const path = '/nepal';
+  const title = 'Skincare & Haircare in Nepal | Dermaclick';
+  const description = fit(`Dermaclick skincare and haircare products are delivered across Nepal, including ${deliveryCities}. Browse the range and enquire on WhatsApp.`);
+  const trail = [homeCrumb, nepalCrumb];
+  const list = categories.map((category) => {
+    const items = inCategory(category);
+    return {
+      '@type': 'ItemList', '@id': `${pageUrl(path)}#${categorySlug(category)}`, name: `${category} products in Nepal`,
+      numberOfItems: items.length,
+      itemListElement: items.map((p, idx) => ({ '@type': 'ListItem', position: idx + 1, url: pageUrl(`/products/${p.slug}`), name: p.name })),
+    };
+  });
+  return {
+    kind: 'nepal', path, title, description, robots: ROBOTS_INDEX,
+    og: ogDefault(),
+    schema: graph(
+      organizationNode(), brandNode(), websiteNode(),
+      pageNode({ type: 'CollectionPage', path, name: title, description }),
+      breadcrumbNode(path, trail),
+      ...list,
+      nepalFaqs.length ? { '@type': 'FAQPage', '@id': `${pageUrl(path)}#faq`, mainEntity: nepalFaqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null,
     ),
   };
 }
@@ -241,6 +270,7 @@ export const notFoundMeta = () => ({
 export function metaForPath(pathname) {
   const clean = (pathname || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   if (clean === '/') return homeMeta();
+  if (clean === '/nepal') return nepalMeta();
   if (clean === '/products') return productsMeta();
   if (clean === '/blog') return blogMeta();
   let m = clean.match(/^\/blog\/([^/]+)$/);
@@ -256,6 +286,7 @@ export function metaForPath(pathname) {
 export function listRoutes() {
   return [
     { path: '/', kind: 'home' },
+    { path: '/nepal', kind: 'nepal' },
     { path: '/products', kind: 'products' },
     ...categories.map((c) => ({ path: `/category/${categorySlug(c)}`, kind: 'category', category: c })),
     ...products.map((p) => ({ path: `/products/${p.slug}`, kind: 'product', product: p })),

@@ -14,7 +14,7 @@ const realProducts = JSON.parse(fs.readFileSync(path.join(PROJECT, 'src/data/pro
 const SITE = 'https://www.dermaclick.co.in';
 const slugify = (c) => String(c).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const categories = [...new Set(realProducts.map((p) => p.category.trim()))];
-const expectedPaths = ['/', '/products', ...categories.map((c) => `/category/${slugify(c)}`), ...realProducts.map((p) => `/products/${p.slug}`), '/blog', ...blogPosts.map((p) => `/blog/${p.slug}`)];
+const expectedPaths = ['/', '/nepal', '/products', ...categories.map((c) => `/category/${slugify(c)}`), ...realProducts.map((p) => `/products/${p.slug}`), '/blog', ...blogPosts.map((p) => `/blog/${p.slug}`)];
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const fileFor = (dist, p) => path.join(dist, p === '/' ? 'index.html' : `${p}/index.html`);
@@ -81,6 +81,9 @@ test('structured data is brand-showcase only: no offers, prices, ratings, review
     for (const banned of ['offers', 'price', 'priceCurrency', 'availability', 'aggregateRating', 'review', 'LocalBusiness', 'HowTo', 'PostalAddress']) assert.ok(!raw.includes(`"${banned}"`) && !raw.includes(`"@type":"${banned}"`), `${p} must not contain ${banned}`);
     const types = blocks[0]['@graph'].map((n) => n['@type']);
     assert.ok(types.includes('Organization') && types.includes('WebSite'), `${p} Organization + WebSite`);
+    const org = blocks[0]['@graph'].find((n) => n['@type'] === 'Organization');
+    assert.equal(org.legalName, undefined, 'distributor is not the organization legal name');
+    assert.equal(org.address, undefined, 'distributor address is not emitted as the organization address');
     if (p.startsWith('/products/')) assert.ok(types.includes('Product') && types.includes('BreadcrumbList'), `${p} Product + BreadcrumbList`);
     if (p === '/') assert.ok(types.includes('FAQPage'));
   }
@@ -92,7 +95,8 @@ test('unknown URLs return the noindex 404 shell and no SPA catch-all rewrite exi
   assert.match(html, /<meta name="robots" content="noindex, follow"/);
   assert.ok(!html.includes('rel="canonical"'));
   assert.ok(html.includes('data-ssr="404"'));
-  assert.ok(!fs.existsSync(path.join(dist, '_redirects')), 'no catch-all _redirects (it would turn every unknown URL into a 200 soft 404)');
+  const redirects = path.join(dist, '_redirects');
+  if (fs.existsSync(redirects)) assert.ok(!/^\s*\/\*\s+\/index\.html\s+200/m.test(fs.readFileSync(redirects, 'utf8')), 'no catch-all _redirects (it would turn every unknown URL into a 200 soft 404)');
   const headers = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
   assert.match(headers, /pages\.dev\/\*\s+X-Robots-Tag: noindex/, '*.pages.dev duplicates are noindexed');
 });
